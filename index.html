@@ -136,6 +136,7 @@
   #journey-sticky #langbar{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:6;margin:0}
   #journey-sticky #musicBtn{position:absolute;bottom:18px;right:16px;z-index:6}
   #jcap5{bottom:9%;font-size:clamp(15px,4.4vw,21px);font-weight:700;line-height:1.7}
+  .jcap{display:none !important}
 </style>
 </head>
 <body>
@@ -509,9 +510,12 @@
   try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true }); }
   catch(e) { fallback(); return; }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
   var scene = new THREE.Scene();
   scene.background = new THREE.Color(0x04201c);
-  scene.fog = new THREE.FogExp2(0x04201c, 0.014);
+  scene.fog = new THREE.FogExp2(0x04201c, 0.0075);
   var camera = new THREE.PerspectiveCamera(68, 1, 0.1, 220);
   function resize(){
     renderer.setSize(wrap.clientWidth, window.innerHeight, false);
@@ -519,7 +523,7 @@
     camera.updateProjectionMatrix();
   }
   window.addEventListener('resize', resize);
-  scene.add(new THREE.AmbientLight(0xffe6b0, 0.6));
+  scene.add(new THREE.AmbientLight(0xffe6b0, 0.8));
   var dl = new THREE.DirectionalLight(0xfff2cf, 0.55); dl.position.set(3, 9, 6); scene.add(dl);
   var gold = new THREE.MeshStandardMaterial({ color: 0xc9962e, metalness: 0.65, roughness: 0.35 });
   var gold2 = new THREE.MeshStandardMaterial({ color: 0xe8bc55, metalness: 0.7, roughness: 0.3 });
@@ -746,6 +750,80 @@
     lastX = e.clientX; lastY = e.clientY;
   });
   window.addEventListener('pointerup', function() { dragging = false; });
+  var spot = new THREE.SpotLight(0xffe2a8, 0.9, 60, 0.6, 0.5);
+  spot.position.set(0, 8, -52); spot.target.position.set(0, 3, -72); scene.add(spot); scene.add(spot.target);
+  var stageLight = new THREE.PointLight(0xffd9a0, 0.7, 24); stageLight.position.set(0, 4.5, -66); scene.add(stageLight);
+  var plat = new THREE.Mesh(new THREE.BoxGeometry(11, 0.5, 4.6), new THREE.MeshStandardMaterial({ color: 0x7a1030, roughness: 0.85 }));
+  plat.position.set(0, 0.25, -70.2); scene.add(plat);
+  var platTrim = new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.12, 4.8), gold2); platTrim.position.set(0, 0.5, -70.2); scene.add(platTrim);
+  var mpGeo = new THREE.CylinderGeometry(0.14, 0.17, 3.4, 10);
+  [[-2.3, -68.6], [2.3, -68.6], [-2.3, -71.6], [2.3, -71.6]].forEach(function(mp) {
+    var mpp = new THREE.Mesh(mpGeo, gold); mpp.position.set(mp[0], 2.2, mp[1]); scene.add(mpp);
+  });
+  var canopy = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.16, 3.8), new THREE.MeshStandardMaterial({ color: 0x0a4a3a, roughness: 0.9 }));
+  canopy.position.set(0, 3.95, -70.1); scene.add(canopy);
+  var canTrim = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.09, 4.0), gold2); canTrim.position.set(0, 4.05, -70.1); scene.add(canTrim);
+  for (var ci = 0; ci <= 14; ci++) {
+    var cx = -2.7 + ci * (5.4 / 14);
+    for (var cj = 0; cj < 4; cj++) {
+      var cb = new THREE.Mesh(beadGeo, cj % 2 ? beadMat : whiteBead); cb.scale.setScalar(0.8);
+      cb.position.set(cx, 3.82 - cj * 0.17, -68.35); scene.add(cb);
+    }
+  }
+  var chairGold = gold2, chairRed = new THREE.MeshStandardMaterial({ color: 0x9e1020, roughness: 0.7 });
+  [-1.5, 1.5].forEach(function(chx) {
+    var seat = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.14, 0.66), chairRed); seat.position.set(chx, 0.82, -69.9); scene.add(seat);
+    var back = new THREE.Mesh(new THREE.BoxGeometry(0.78, 1.0, 0.12), chairRed); back.position.set(chx, 1.35, -70.25); scene.add(back);
+    var cbase = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.3, 0.72), chairGold); cbase.position.set(chx, 0.62, -69.9); scene.add(cbase);
+  });
+  [-3.4, 3.4].forEach(function(lx) {
+    var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 1.15, 8), gold); pole.position.set(lx, 1.05, -68.2); scene.add(pole);
+    var bowl2 = new THREE.Mesh(bowlGeo, bowlMat); bowl2.scale.setScalar(1.6); bowl2.position.set(lx, 1.66, -68.2); scene.add(bowl2);
+    var fl2 = new THREE.Mesh(flameGeo, flameMat); fl2.position.set(lx, 1.78, -68.2); scene.add(fl2); flames.push(fl2);
+  });
+  function drawBoard(ctx, W2, H2) {
+    ctx.fillStyle = '#fff8e7'; ctx.fillRect(0, 0, W2, H2);
+    ctx.strokeStyle = '#c9962e'; ctx.lineWidth = 10; ctx.strokeRect(18, 18, W2 - 36, H2 - 36);
+    ctx.lineWidth = 3; ctx.strokeRect(44, 44, W2 - 88, H2 - 88);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#7a5c14';
+    var lines = [
+      ['శ్రీరస్తు   శుభమస్తు', 54, 96], ['!! శ్రీ పులిగట్టు ఆంజనేయ స్వామి ప్రసన్న !!', 37, 62],
+      ['!! శ్రీ లక్ష్మి నరసింహ స్వామి ప్రసన్న !!', 37, 58],
+      ['నెలకుర్తి వారి', 92, 128], ['పెండ్లి పిలుపు', 92, 118],
+      ['వరుడు', 46, 84], ['చి!! గాజుల శ్రీనివాసులు', 56, 66],
+      ['వధువు', 46, 62], ['చి!! కు!! సౌ!! గాజుల అమృత', 56, 76],
+      ['సుముహూర్తం', 48, 84], ['14-12-2026, సోమవారం', 50, 62], ['తెల్లవారుజామున ఉదయం 4:25', 44, 72],
+      ['వేదిక', 48, 84], ['లక్ష్మీదేవి S. లింగన్న బలిజ భవన', 46, 60], ['కళ్యాణ మంటపం, బాలాజీ రావు రోడ్, బళ్లారి', 40, 78],
+      ['ఆహ్వానించువారు', 44, 84], ['నెలకుర్తి గాజుల వెంకటేశులు మరియు అరుణ', 42, 58], ['లలిత మరియు రామాంజనేయులు', 42, 54]
+    ];
+    var y = 118;
+    lines.forEach(function(L, i) {
+      ctx.font = '700 ' + L[1] + 'px "Noto Serif Telugu", serif';
+      if (i === 3 || i === 4) ctx.fillStyle = '#8a6420'; else if (L[1] >= 54) ctx.fillStyle = '#20503c'; else ctx.fillStyle = '#7a5c14';
+      ctx.fillText(L[0], W2 / 2, y);
+      y += L[2];
+      if (i === 2 || i === 4 || i === 8 || i === 11 || i === 14) {
+        ctx.fillStyle = '#c9962e'; ctx.fillRect(W2 / 2 - 190, y - 28, 380, 3); ctx.fillStyle = '#7a5c14';
+      }
+    });
+  }
+  var bcv = document.createElement('canvas'); bcv.width = 1024; bcv.height = 1408;
+  var bctx = bcv.getContext('2d'); drawBoard(bctx, 1024, 1408);
+  var btex = new THREE.CanvasTexture(bcv);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function() { drawBoard(bctx, 1024, 1408); btex.needsUpdate = true; });
+  function makeBoard(x, z, ry) {
+    var g = new THREE.Group();
+    var fr = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.4, 0.09), gold2); fr.position.y = 2.05; g.add(fr);
+    var bd = new THREE.Mesh(new THREE.PlaneGeometry(2.42, 3.22), new THREE.MeshBasicMaterial({ map: btex }));
+    bd.position.set(0, 2.05, 0.06); g.add(bd);
+    var legL2 = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.0, 0.09), gold); legL2.position.set(-1.0, 0.5, -0.25); legL2.rotation.x = 0.35; g.add(legL2);
+    var legR2 = legL2.clone(); legR2.position.x = 1.0; g.add(legR2);
+    var foot = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 0.5), gold); foot.position.y = 0.04; g.add(foot);
+    g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
+  }
+  makeBoard(-3.9, 7.5, 0.55);
+  makeBoard(5.8, -57, -0.55);
+  makeBoard(12.6, -24, 1.15);
   function framedPhoto(imgEl, w, h) {
     var g = new THREE.Group();
     var fr = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.22, h + 0.22), gold2);
